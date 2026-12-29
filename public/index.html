@@ -1,7 +1,6 @@
-<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Sillon</title>
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>MusicOnly</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="manifest" href="/manifest.json"><link rel="apple-touch-icon" href="/icon-192.png"><meta name="theme-color" content="#2b1d5c">
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;700;800&display=swap" rel="stylesheet">
 <style>
 :root{--ink:#1d1640;--paper:#f3f1fb;--blue:#3a2df0;--coral:#ff5c7a}
 *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 'Bricolage Grotesque',system-ui,sans-serif;padding-bottom:env(safe-area-inset-bottom)}
@@ -15,7 +14,8 @@ article{display:grid;grid-template-columns:52px 1fr;gap:12px;padding:16px 0;bord
 .disc{width:52px;height:52px;border-radius:50%;background:radial-gradient(circle,var(--coral) 0 8px,var(--ink) 9px 15px,#443a75 16px,var(--ink) 18px)}
 audio{width:100%;margin:6px 0}
 </style></head><body>
-<header><b>Sillon</b><a href="#">Musiques</a><a href="#compte">Mon compte</a><a href="#admin" id="adm" hidden>Admin</a></header><main id="m"></main>
+<header><b>MusicOnly</b><a href="#">Musiques</a><a href="#compte">Mon compte</a><a href="#admin" id="adm" hidden>Admin</a></header><main id="m"></main>
+<footer style="text-align:center;padding:24px 16px;font-size:14px"><a href="/legal.html#mentions">Mentions légales</a> · <a href="/legal.html#cgu">CGU</a> · <a href="/legal.html#confidentialite">Confidentialité</a> · <a href="/legal.html#cookies">Cookies</a></footer>
 <script type="module">
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 let me=null,search='';
@@ -37,7 +37,7 @@ async function feed(){const list=await api('tracks?s='+encodeURIComponent(search
  click('report',async id=>{const reason=prompt('Pourquoi signaler cette musique ?');if(reason){await api(`tracks/${id}/report`,{reason});alert('Signalement envoyé')}})}
 
 function account(){if(!me){$('#m').innerHTML=`<form id="in"><h2>Se connecter</h2>${inp('email','Mail','email')}${inp('password','Mot de passe','password')}<input name="otp" placeholder="Code Authenticator (si activé)" inputmode="numeric"><button>Se connecter</button></form>
- <form id="up"><h2>Créer un compte</h2>${inp('pseudo','Pseudo')}${inp('email','Mail','email')}${inp('password','Mot de passe (10 caractères min.)','password')}<label><input type="checkbox" name="newsletter"> Recevoir la newsletter</label><button>Créer mon compte</button></form>
+ <form id="up"><h2>Créer un compte</h2>${inp('pseudo','Pseudo')}${inp('email','Mail','email')}${inp('password','Mot de passe (10 caractères min.)','password')}<label><input type="checkbox" name="newsletter"> Recevoir la newsletter</label><label><input type="checkbox" name="ok" required> J’ai au moins 15 ans et j’accepte les <a href="/legal.html#cgu">CGU</a> et la <a href="/legal.html#confidentialite">politique de confidentialité</a></label><button>Créer mon compte</button></form>
  <form id="ver"><h2>Vérifier mon mail / mot de passe oublié</h2>${inp('email','Mail','email')}<button type="button" class="s" id="send">Recevoir un code</button>${inp('code','Code reçu')}<input type="password" name="password" placeholder="Nouveau mot de passe (seulement si oublié)"><button>Valider</button></form>`;
   form('in',async d=>{const r=await api('login',d);if(r.need2fa)return alert('Entre le code Google Authenticator puis reconnecte-toi');location.hash='';start()});
   form('up',async d=>{await api('register',d);$('#ver [name=email]').value=d.email;alert('Code envoyé par mail : entre-le en bas de page')});
