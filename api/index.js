@@ -10,7 +10,7 @@ const fail=(m,s=400)=>{throw Object.assign(new Error(m),{status:s})};
 async function mail(to,subject,html){const {error}=await mailer.emails.send({from:E.MAIL_FROM,to,subject,html});if(error){console.error(error);fail("Le mail n'a pas pu être envoyé",502)}}
 async function sendCode(u){const c=String(crypto.randomInt(100000,1000000));
  await q("update users set code=$1,code_exp=now()+interval '15 min',tries=0 where id=$2",[sha(c),u.id]);
- await mail(u.email,'Ton code Sillon',`<p>Ton code : <b style="font-size:24px">${c}</b> (valable 15 minutes)</p>`)}
+ await mail(u.email,'Ton code MusicOnly',`<p>Ton code : <b style="font-size:24px">${c}</b> (valable 15 minutes)</p>`)}
 // 5 erreurs = compte bloqué 15 minutes
 async function wrong(u,msg){await q("update users set tries=case when tries>=4 then 0 else tries+1 end, locked_until=case when tries>=4 then now()+interval '15 min' else locked_until end where id=$1",[u.id]);fail(msg)}
 async function find(email){const [u]=await q('select * from users where email=$1',[String(email||'').toLowerCase().trim()]);
@@ -28,7 +28,7 @@ const admin=(req,res,next)=>{if(!req.user?.admin)fail('Accès refusé',403);if(!
 
 app.post('/api/register',async(req,res)=>{const {pseudo,password,newsletter}=req.body,email=String(req.body.email||'').toLowerCase().trim();
  if(!/^[\w.-]{3,20}$/.test(pseudo))fail('Pseudo : 3 à 20 lettres, chiffres, . _ -');
- if(!/^\S+@\S+\.\S+$/.test(email))fail('Adresse mail invalide');goodPass(password);
+ if(!/^\S+@\S+\.\S+$/.test(email))fail('Adresse mail invalide');goodPass(password);if(!req.body.ok)fail('Tu dois accepter les conditions');
  const [u]=await q('insert into users(pseudo,email,pass,newsletter) values($1,$2,$3,$4) on conflict do nothing returning *',[pseudo,email,await bcrypt.hash(password,12),!!newsletter]);
  if(!u)fail('Pseudo ou mail déjà utilisé');await sendCode(u);res.json({ok:1})});
 // renvoi de code / mot de passe oublié
@@ -50,7 +50,7 @@ app.post('/api/logout',async(req,res)=>{await q('delete from sessions where toke
 app.get('/api/me',async(req,res)=>{const u=req.user;res.json(u?{pseudo:u.pseudo,admin:u.admin,twofa:!!u.totp,newsletter:u.newsletter,warnings:await q('select reason,created from warnings where user_id=$1',[u.id])}:null)});
 app.post('/api/2fa/setup',auth,async(req,res)=>{if(req.user.totp)fail('Déjà activé');const s=authenticator.generateSecret();
  await q('update users set totp_pending=$1 where id=$2',[s,req.user.id]);
- res.json({secret:s,qr:await QR.toDataURL(authenticator.keyuri(req.user.email,'Sillon',s))})});
+ res.json({secret:s,qr:await QR.toDataURL(authenticator.keyuri(req.user.email,'MusicOnly',s))})});
 app.post('/api/2fa/enable',auth,async(req,res)=>{const u=req.user;if(!u.totp_pending||!authenticator.check(String(req.body.otp),u.totp_pending))fail('Code incorrect');
  await q('update users set totp=totp_pending,totp_pending=null where id=$1',[u.id]);res.json({ok:1})});
 app.post('/api/newsletter',auth,async(req,res)=>{await q('update users set newsletter=$1 where id=$2',[!!req.body.on,req.user.id]);res.json({ok:1})});
@@ -79,7 +79,7 @@ app.post('/api/admin/sanction',admin,async(req,res)=>{const {id,type}=req.body,r
  if(type==='warn'){if(u.banned)fail('Compte déjà banni');await q('insert into warnings(user_id,reason) values($1,$2)',[id,reason]);
   [{n}]=await q('select count(*)::int n from warnings where user_id=$1',[id]);ban=n>=3}
  if(ban){await q('update users set banned=$1 where id=$2',[reason,id]);await q('delete from sessions where user_id=$1',[id])}
- await mail(u.email,ban?'Ton compte Sillon est banni':`Avertissement ${n}/3 sur Sillon`,`<p>Bonjour ${esc(u.pseudo)},</p><p>${ban?'Ton compte a été banni.':`Tu as reçu l’avertissement ${n} sur 3. Au troisième, le compte est banni.`}</p><p><b>Raison :</b> ${esc(reason)}</p>`);
+ await mail(u.email,ban?'Ton compte MusicOnly est banni':`Avertissement ${n}/3 sur MusicOnly`,`<p>Bonjour ${esc(u.pseudo)},</p><p>${ban?'Ton compte a été banni.':`Tu as reçu l’avertissement ${n} sur 3. Au troisième, le compte est banni.`}</p><p><b>Raison :</b> ${esc(reason)}</p>`);
  res.json({ok:1})});
 app.post('/api/admin/delete-track',admin,async(req,res)=>{const [t]=await q('delete from tracks where id=$1 returning url',[req.body.id]);if(t)await del(t.url);res.json({ok:1})});
 app.post('/api/admin/newsletter',admin,async(req,res)=>{const {subject,text}=req.body;if(!subject?.trim()||!text?.trim())fail('Sujet et message obligatoires');
