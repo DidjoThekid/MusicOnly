@@ -1,4 +1,4 @@
-# Sillon : mise en ligne
+# MusicOnly : mise en ligne
 1. Mets ce dossier sur GitHub, puis importe le dépôt dans Vercel.
 2. Base : crée une base Neon (neon.tech), colle `schema.sql` dans son éditeur SQL.
 3. Vercel > Storage : crée un Blob **public** et relie-le au projet.
