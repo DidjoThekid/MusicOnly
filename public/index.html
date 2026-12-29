@@ -1,0 +1,66 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Sillon</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="/manifest.json"><link rel="apple-touch-icon" href="/icon-192.png"><meta name="theme-color" content="#2b1d5c">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#1d1640;--paper:#f3f1fb;--blue:#3a2df0;--coral:#ff5c7a}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 'Bricolage Grotesque',system-ui,sans-serif;padding-bottom:env(safe-area-inset-bottom)}
+header{background:#2b1d5c;color:#fff;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;display:flex;gap:16px;flex-wrap:wrap;align-items:center}
+header b{font-size:28px;font-weight:800;margin-right:auto}header a{color:#fff}
+main{max-width:680px;margin:auto;padding:20px 16px}
+input,textarea,button{font:inherit;padding:10px 12px;border:2px solid var(--ink);border-radius:8px;max-width:100%}
+form{display:grid;gap:10px;margin-bottom:28px}button{background:var(--blue);color:#fff;border-color:var(--blue);cursor:pointer}
+button.s{background:none;color:var(--ink);border-color:var(--ink);padding:4px 10px}
+article{display:grid;grid-template-columns:52px 1fr;gap:12px;padding:16px 0;border-bottom:2px solid #d9d4f0;overflow-wrap:anywhere}
+.disc{width:52px;height:52px;border-radius:50%;background:radial-gradient(circle,var(--coral) 0 8px,var(--ink) 9px 15px,#443a75 16px,var(--ink) 18px)}
+audio{width:100%;margin:6px 0}
+</style></head><body>
+<header><b>Sillon</b><a href="#">Musiques</a><a href="#compte">Mon compte</a><a href="#admin" id="adm" hidden>Admin</a></header><main id="m"></main>
+<script type="module">
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+let me=null,search='';
+async function api(u,body){const r=await fetch('/api/'+u,body&&{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
+ const d=await r.json().catch(()=>({error:'Erreur du serveur'}));if(!r.ok){alert(d.error);throw d}return d}
+const form=(id,fn)=>{const f=$('#'+id);if(f)f.onsubmit=async e=>{e.preventDefault();const b=e.submitter;b.disabled=true;try{await fn(Object.fromEntries(new FormData(f)),f)}finally{b.disabled=false}}};
+const click=(a,fn)=>document.querySelectorAll(`[data-${a}]`).forEach(b=>b.onclick=()=>fn(b.dataset[a],b));
+const inp=(n,p,t='text')=>`<input name="${n}" type="${t}" placeholder="${p}" aria-label="${p}" required>`;
+
+async function feed(){const list=await api('tracks?s='+encodeURIComponent(search));
+ $('#m').innerHTML=(me?`<form id="post"><h2>Poster une musique</h2>${inp('title','Titre')}<input type="file" name="file" accept="audio/*" required><button>Publier</button></form>`:'<p><a href="#compte">Connecte-toi</a> pour poster tes musiques.</p>')
+ +`<form id="find"><input name="s" placeholder="Chercher un titre ou un artiste" value="${esc(search)}"><button>Chercher</button></form>`
+ +(list.map(t=>`<article><div class="disc"></div><div><b>${esc(t.title)}</b> par ${esc(t.pseudo)}<audio controls preload="none" src="${esc(t.url)}"></audio>
+ <button class="s" data-like="${t.id}">${t.liked?'♥':'♡'} ${t.likes}</button> <button class="s" data-report="${t.id}">Signaler</button></div></article>`).join('')||'<p>Aucune musique trouvée. Poste la première.</p>');
+ form('find',d=>{search=d.s;return feed()});
+ form('post',async(d,f)=>{const {upload}=await import('https://esm.sh/@vercel/blob@0.27.3/client');const file=f.file.files[0];
+  try{const b=await upload(file.name,file,{access:'public',handleUploadUrl:'/api/upload'});await api('tracks',{title:d.title,url:b.url})}catch(e){if(!e.error)alert('Envoi impossible (audio, 20 Mo maximum)');return}feed()});
+ click('like',async id=>{await api(`tracks/${id}/like`,{});feed()});
+ click('report',async id=>{const reason=prompt('Pourquoi signaler cette musique ?');if(reason){await api(`tracks/${id}/report`,{reason});alert('Signalement envoyé')}})}
+
+function account(){if(!me){$('#m').innerHTML=`<form id="in"><h2>Se connecter</h2>${inp('email','Mail','email')}${inp('password','Mot de passe','password')}<input name="otp" placeholder="Code Authenticator (si activé)" inputmode="numeric"><button>Se connecter</button></form>
+ <form id="up"><h2>Créer un compte</h2>${inp('pseudo','Pseudo')}${inp('email','Mail','email')}${inp('password','Mot de passe (10 caractères min.)','password')}<label><input type="checkbox" name="newsletter"> Recevoir la newsletter</label><button>Créer mon compte</button></form>
+ <form id="ver"><h2>Vérifier mon mail / mot de passe oublié</h2>${inp('email','Mail','email')}<button type="button" class="s" id="send">Recevoir un code</button>${inp('code','Code reçu')}<input type="password" name="password" placeholder="Nouveau mot de passe (seulement si oublié)"><button>Valider</button></form>`;
+  form('in',async d=>{const r=await api('login',d);if(r.need2fa)return alert('Entre le code Google Authenticator puis reconnecte-toi');location.hash='';start()});
+  form('up',async d=>{await api('register',d);$('#ver [name=email]').value=d.email;alert('Code envoyé par mail : entre-le en bas de page')});
+  form('ver',async d=>{await api('verify',d);alert('C’est validé, tu peux te connecter')});
+  $('#send').onclick=async()=>{await api('code',{email:$('#ver [name=email]').value});alert('Si le compte existe, un code a été envoyé')};return}
+ $('#m').innerHTML=`<h2>${esc(me.pseudo)}</h2><p>Avertissements : ${me.warnings.length}/3</p>${me.warnings.map(w=>`<p>${esc(w.reason)}</p>`).join('')}
+ <p><label><input type="checkbox" id="nl" ${me.newsletter?'checked':''}> Newsletter</label></p>
+ ${me.twofa?'<p>Google Authenticator est activé.</p>':'<p><button id="fa">Activer Google Authenticator</button></p><div id="qr"></div>'}<button class="s" id="out">Se déconnecter</button>`;
+ $('#nl').onchange=e=>api('newsletter',{on:e.target.checked});
+ $('#out').onclick=async()=>{await api('logout',{});location.hash='';start()};
+ if($('#fa'))$('#fa').onclick=async()=>{const r=await api('2fa/setup',{});$('#qr').innerHTML=`<img src="${r.qr}" alt="QR code"><p>Ou saisis la clé : ${r.secret}</p><form id="otp">${inp('otp','Code à 6 chiffres')}<button>Activer</button></form>`;
+  form('otp',async d=>{await api('2fa/enable',d);start()})}}
+
+async function adminView(){$('#m').innerHTML='';if(!me?.admin){$('#m').textContent='Accès refusé. Connecte-toi avec le compte administrateur.';return}
+ const d=await api('admin');
+ $('#m').innerHTML=`<form id="news"><h2>Newsletter</h2>${inp('subject','Sujet')}<textarea name="text" rows="5" placeholder="Message" required></textarea><button>Envoyer la newsletter</button></form>
+ <h2>Signalements</h2>${d.reports.map(r=>`<p><b>${esc(r.title)}</b> par ${esc(r.pseudo)} : ${esc(r.reason)}<audio controls preload="none" src="${esc(r.url)}"></audio><button class="s" data-del="${r.id}">Supprimer la musique</button></p>`).join('')||'<p>Aucun signalement.</p>'}
+ <h2>Comptes (${d.users.length})</h2>${d.users.map(u=>`<p><b>${esc(u.pseudo)}</b> ${esc(u.email)}, ${u.warns}/3 avertissements ${u.banned?'(banni : '+esc(u.banned)+')':''}<br>${u.admin?'Administrateur':u.banned?`<button class="s" data-unban="${u.id}">Débannir</button>`:`<button class="s" data-warn="${u.id}">Avertir</button> <button class="s" data-ban="${u.id}">Bannir</button>`}</p>`).join('')}`;
+ form('news',async(x,f)=>{if(!confirm('Envoyer à tous les abonnés ?'))return;const r=await api('admin/newsletter',x);alert(r.sent+' mail(s) envoyé(s)');f.reset()});
+ for(const type of ['warn','ban','unban'])click(type,async id=>{const reason=type==='unban'?'':prompt('Raison (envoyée par mail)');if(reason===null)return;await api('admin/sanction',{id,type,reason});adminView()});
+ click('del',async id=>{if(confirm('Supprimer ?')){await api('admin/delete-track',{id});adminView()}})}
+
+const route=()=>({'#compte':account,'#admin':adminView}[location.hash]||feed)();
+async function start(){me=await api('me');$('#adm').hidden=!me?.admin;route()}
+onhashchange=route;start();navigator.serviceWorker?.register('/sw.js');
+</script></body></html>

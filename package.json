@@ -1,0 +1,2 @@
+{"name":"sillon","private":true,"type":"module","engines":{"node":"22.x"},
+"dependencies":{"@vercel/blob":"0.27.3","bcryptjs":"2.4.3","cookie-parser":"1.4.7","express":"5.1.0","otplib":"12.0.1","pg":"8.13.1","qrcode":"1.5.4","resend":"4.0.1"}}
