@@ -2,20 +2,38 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="manifest" href="/manifest.json"><link rel="apple-touch-icon" href="/icon-192.png"><meta name="theme-color" content="#2b1d5c">
 <style>
-:root{--ink:#1d1640;--paper:#f3f1fb;--blue:#3a2df0;--coral:#ff5c7a}
-*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 'Bricolage Grotesque',system-ui,sans-serif;padding-bottom:env(safe-area-inset-bottom)}
-header{background:#2b1d5c;color:#fff;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;display:flex;gap:16px;flex-wrap:wrap;align-items:center}
-header b{font-size:28px;font-weight:800;margin-right:auto}header a{color:#fff}
-main{max-width:680px;margin:auto;padding:20px 16px}
-input,textarea,button{font:inherit;padding:10px 12px;border:2px solid var(--ink);border-radius:8px;max-width:100%}
-form{display:grid;gap:10px;margin-bottom:28px}button{background:var(--blue);color:#fff;border-color:var(--blue);cursor:pointer}
-button.s{background:none;color:var(--ink);border-color:var(--ink);padding:4px 10px}
-article{display:grid;grid-template-columns:52px 1fr;gap:12px;padding:16px 0;border-bottom:2px solid #d9d4f0;overflow-wrap:anywhere}
-.disc{width:52px;height:52px;border-radius:50%;background:radial-gradient(circle,var(--coral) 0 8px,var(--ink) 9px 15px,#443a75 16px,var(--ink) 18px)}
-audio{width:100%;margin:6px 0}
+:root{--ink:#17132b;--soft:#f1f0f6;--line:#e6e4ee;--accent:#ff3d6e;--stage:#241c3d}
+*{box-sizing:border-box}body{margin:0 0 0 240px;background:#fff;color:var(--ink);font:15px/1.5 system-ui,-apple-system,'Segoe UI',sans-serif}
+a{color:inherit}[hidden]{display:none!important}
+aside{position:fixed;inset:0 auto 0 0;width:240px;padding:20px 14px;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:14px;background:#fff;z-index:2}
+.logo{font-size:26px;font-weight:800;letter-spacing:-1px;padding:0 8px}.logo i{color:var(--accent);font-style:normal}
+aside input{width:100%;border-radius:99px;background:var(--soft);border:0}
+nav{display:grid;gap:4px}nav a{padding:11px 12px;border-radius:10px;text-decoration:none;font-weight:700;font-size:17px}
+nav a:hover{background:var(--soft)}nav a.on{color:var(--accent)}
+footer{margin-top:auto;font-size:12px;color:#77738a;display:flex;flex-wrap:wrap;gap:4px 10px;padding:0 8px}
+main{max-width:640px;margin:auto;padding:16px}
+input,textarea,button{font:inherit;padding:11px 14px;border:1px solid var(--line);border-radius:10px;max-width:100%}
+form{display:grid;gap:10px;margin-bottom:28px}button{background:var(--accent);color:#fff;border-color:transparent;cursor:pointer;font-weight:600}
+button.s{background:var(--soft);color:var(--ink);padding:6px 12px}
+main>p{overflow-wrap:anywhere}audio{width:100%}
+article{display:flex;gap:14px;align-items:flex-end;height:calc(100dvh - 32px);min-height:380px;margin-bottom:32px;scroll-snap-align:start}
+.card{flex:1;min-width:0;height:100%;border-radius:18px;background:var(--stage);color:#fff;display:flex;flex-direction:column;padding:18px;overflow-wrap:anywhere}
+.disc{margin:auto;width:min(60%,260px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#fff 0 3%,var(--accent) 3.5% 23%,#0c0919 24% 40%,#3b3160 41%,#0c0919 43% 100%);position:relative}
+.disc::after{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(#0000,#fff2,#0000 25%,#0000 50%,#fff2,#0000 75%)}
+.playing .disc{animation:spin 4s linear infinite}@keyframes spin{to{transform:rotate(1turn)}}
+@media(prefers-reduced-motion:reduce){.playing .disc{animation:none}}
+.side{display:grid;gap:14px;text-align:center;font-size:12px;font-weight:700}
+.side button{width:50px;height:50px;border-radius:50%;padding:0;font-size:22px;background:var(--soft);color:var(--ink)}.side button.liked{color:var(--accent)}
+html:has(article){scroll-snap-type:y proximity}
+@media(max-width:760px){body{margin:0;padding-bottom:70px}
+aside{inset:auto 0 0 0;width:auto;border:0;border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom));flex-direction:row;justify-content:center}
+.logo,aside form,aside footer{display:none}nav{display:flex}nav a{font-size:14px}
+article{height:calc(100dvh - 110px);gap:8px}footer.m{display:flex;justify-content:center;padding:16px}}
+@media(min-width:761px){footer.m{display:none}}
 </style></head><body>
-<header><b>MusicOnly</b><a href="#">Musiques</a><a href="#compte">Mon compte</a><a href="#admin" id="adm" hidden>Admin</a></header><main id="m"></main>
-<footer style="text-align:center;padding:24px 16px;font-size:14px"><a href="/legal.html#mentions">Mentions légales</a> · <a href="/legal.html#cgu">CGU</a> · <a href="/legal.html#confidentialite">Confidentialité</a> · <a href="/legal.html#cookies">Cookies</a></footer>
+<aside><div class="logo">Music<i>Only</i></div><form id="find"><input name="s" placeholder="Rechercher" aria-label="Rechercher"></form>
+<nav><a href="#">Pour toi</a><a href="#importer">Importer</a><a href="#compte">Mon compte</a><a href="#admin" id="adm" hidden>Admin</a></nav><footer><a href="/legal.html#mentions">Mentions légales</a><a href="/legal.html#cgu">CGU</a><a href="/legal.html#confidentialite">Confidentialité</a><a href="/legal.html#cookies">Cookies</a></footer></aside>
+<main id="m"></main><footer class="m"><a href="/legal.html#mentions">Mentions légales</a><a href="/legal.html#cgu">CGU</a><a href="/legal.html#confidentialite">Confidentialité</a><a href="/legal.html#cookies">Cookies</a></footer>
 <script type="module">
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 let me=null,search='';
@@ -26,15 +44,15 @@ const click=(a,fn)=>document.querySelectorAll(`[data-${a}]`).forEach(b=>b.onclic
 const inp=(n,p,t='text')=>`<input name="${n}" type="${t}" placeholder="${p}" aria-label="${p}" required>`;
 
 async function feed(){const list=await api('tracks?s='+encodeURIComponent(search));
- $('#m').innerHTML=(me?`<form id="post"><h2>Poster une musique</h2>${inp('title','Titre')}<input type="file" name="file" accept="audio/*" required><button>Publier</button></form>`:'<p><a href="#compte">Connecte-toi</a> pour poster tes musiques.</p>')
- +`<form id="find"><input name="s" placeholder="Chercher un titre ou un artiste" value="${esc(search)}"><button>Chercher</button></form>`
- +(list.map(t=>`<article><div class="disc"></div><div><b>${esc(t.title)}</b> par ${esc(t.pseudo)}<audio controls preload="none" src="${esc(t.url)}"></audio>
- <button class="s" data-like="${t.id}">${t.liked?'♥':'♡'} ${t.likes}</button> <button class="s" data-report="${t.id}">Signaler</button></div></article>`).join('')||'<p>Aucune musique trouvée. Poste la première.</p>');
- form('find',d=>{search=d.s;return feed()});
- form('post',async(d,f)=>{const {upload}=await import('https://esm.sh/@vercel/blob@0.27.3/client');const file=f.file.files[0];
-  try{const b=await upload(file.name,file,{access:'public',handleUploadUrl:'/api/upload'});await api('tracks',{title:d.title,url:b.url})}catch(e){if(!e.error)alert('Envoi impossible (audio, 20 Mo maximum)');return}feed()});
- click('like',async id=>{await api(`tracks/${id}/like`,{});feed()});
+ $('#m').innerHTML=list.map(t=>`<article><div class="card"><div class="disc"></div><b>@${esc(t.pseudo)}</b><p>${esc(t.title)}</p><audio controls preload="none" src="${esc(t.url)}"></audio></div>
+ <div class="side"><div><button data-like="${t.id}" class="${t.liked?'liked':''}" aria-label="J’aime">♥</button><br>${t.likes}</div><div><button data-share="${esc(t.title)}" aria-label="Partager">↗</button><br>Partager</div><div><button data-report="${t.id}" aria-label="Signaler">⚑</button><br>Signaler</div></div></article>`).join('')||'<p>Aucune musique trouvée. <a href="#importer">Importe la première.</a></p>';
+ click('like',async(id,b)=>{await api(`tracks/${id}/like`,{});const on=b.classList.toggle('liked'),n=b.parentNode.lastChild;n.textContent=+n.textContent+(on?1:-1)});
+ click('share',async title=>{const url=location.origin;if(navigator.share)navigator.share({title,url}).catch(()=>{});else{await navigator.clipboard.writeText(url);alert('Lien du site copié')}});
  click('report',async id=>{const reason=prompt('Pourquoi signaler cette musique ?');if(reason){await api(`tracks/${id}/report`,{reason});alert('Signalement envoyé')}})}
+function upload_(){if(!me){location.hash='#compte';return}
+ $('#m').innerHTML=`<form id="post"><h2>Importer une musique</h2>${inp('title','Titre')}<input type="file" name="file" accept="audio/*" required><button>Publier</button></form>`;
+ form('post',async(d,f)=>{const {upload}=await import('https://esm.sh/@vercel/blob@0.27.3/client');const file=f.file.files[0];
+  try{const b=await upload(file.name,file,{access:'public',handleUploadUrl:'/api/upload'});await api('tracks',{title:d.title,url:b.url})}catch(e){if(!e.error)alert('Envoi impossible (audio, 20 Mo maximum)');return}location.hash=''})}
 
 function account(){if(!me){$('#m').innerHTML=`<form id="in"><h2>Se connecter</h2>${inp('email','Mail','email')}${inp('password','Mot de passe','password')}<input name="otp" placeholder="Code Authenticator (si activé)" inputmode="numeric"><button>Se connecter</button></form>
  <form id="up"><h2>Créer un compte</h2>${inp('pseudo','Pseudo')}${inp('email','Mail','email')}${inp('password','Mot de passe (10 caractères min.)','password')}<label><input type="checkbox" name="newsletter"> Recevoir la newsletter</label><label><input type="checkbox" name="ok" required> J’ai au moins 15 ans et j’accepte les <a href="/legal.html#cgu">CGU</a> et la <a href="/legal.html#confidentialite">politique de confidentialité</a></label><button>Créer mon compte</button></form>
@@ -60,7 +78,11 @@ async function adminView(){$('#m').innerHTML='';if(!me?.admin){$('#m').textConte
  for(const type of ['warn','ban','unban'])click(type,async id=>{const reason=type==='unban'?'':prompt('Raison (envoyée par mail)');if(reason===null)return;await api('admin/sanction',{id,type,reason});adminView()});
  click('del',async id=>{if(confirm('Supprimer ?')){await api('admin/delete-track',{id});adminView()}})}
 
-const route=()=>({'#compte':account,'#admin':adminView}[location.hash]||feed)();
+const route=()=>({'#importer':upload_,'#compte':account,'#admin':adminView}[location.hash]||feed)();
 async function start(){me=await api('me');$('#adm').hidden=!me?.admin;route()}
-onhashchange=route;start();navigator.serviceWorker?.register('/sw.js');
+onhashchange=()=>{mark();route()};
+function mark(){document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.hash===location.hash))}
+form('find',async d=>{search=d.s;if(location.hash)location.hash='';else await feed()});
+for(const ev of ['play','pause','ended'])document.addEventListener(ev,e=>{if(ev==='play')document.querySelectorAll('audio').forEach(a=>a!==e.target&&a.pause());e.target.closest('article')?.classList.toggle('playing',ev==='play')},true);
+mark();start();navigator.serviceWorker?.register('/sw.js');
 </script></body></html>
