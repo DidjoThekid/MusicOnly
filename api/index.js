@@ -1,7 +1,7 @@
 import express from 'express'; import cookie from 'cookie-parser'; import bcrypt from 'bcryptjs';
 import crypto from 'crypto'; import pg from 'pg'; import QR from 'qrcode'; import {authenticator} from 'otplib';
 import {Resend} from 'resend'; import {handleUpload} from '@vercel/blob/client'; import {del} from '@vercel/blob';
-const E=process.env, db=new pg.Pool({connectionString:E.DATABASE_URL}), mailer=new Resend(E.RESEND_API_KEY);
+const E=process.env, DB=(E.DATABASE_URL||E.POSTGRES_URL||'').trim(), db=new pg.Pool({connectionString:DB}), mailer=new Resend(E.RESEND_API_KEY||'cle_absente');
 const q=async(s,p)=>(await db.query(s,p)).rows;
 const sha=s=>crypto.createHash('sha256').update(s).digest('hex');
 const sign=id=>crypto.createHmac('sha256',E.SECRET).update('unsub'+id).digest('hex');
@@ -22,6 +22,7 @@ async function login(res,u){const t=crypto.randomBytes(32).toString('hex');
 const goodPass=p=>{if(typeof p!=='string'||p.length<10||p.length>72)fail('Mot de passe : entre 10 et 72 caractères')};
 
 const app=express(); app.use(express.json({limit:'100kb'}),cookie());
+app.use((req,res,next)=>{if(!/^postgres(ql)?:\/\//.test(DB))fail('DATABASE_URL est absente ou mal écrite : elle doit commencer par postgresql://',503);next()});
 app.use(async(req,res,next)=>{if(req.cookies.s){const [u]=await q('select u.* from sessions s join users u on u.id=s.user_id where s.token=$1 and s.expires>now() and u.banned is null',[sha(req.cookies.s)]);req.user=u}next()});
 const auth=(req,res,next)=>{if(!req.user)fail('Connecte-toi d’abord',401);next()};
 const admin=(req,res,next)=>{if(!req.user?.admin)fail('Accès refusé',403);if(!req.user.totp)fail('Active d’abord Google Authenticator dans Mon compte',403);next()};
@@ -87,5 +88,7 @@ app.post('/api/admin/newsletter',admin,async(req,res)=>{const {subject,text}=req
  for(let i=0;i<list.length;i+=100){const {error}=await mailer.batch.send(list.slice(i,i+100).map(u=>({from:E.MAIL_FROM,to:u.email,subject,
   html:`<div style="white-space:pre-wrap">${esc(text)}</div><p><a href="${E.APP_URL}/api/unsubscribe?id=${u.id}&t=${sign(u.id)}">Se désinscrire</a></p>`})));if(error)fail('Envoi interrompu : '+error.message,502)}
  res.json({sent:list.length})});
-app.use((e,req,res,next)=>{if(!e.status)console.error(e);res.status(e.status||500).json({error:e.status?e.message:'Erreur du serveur'})});
+app.use((e,req,res,next)=>{if(!e.status)console.error(e);
+ const hint=e.code==='42P01'?'Les tables n’existent pas : exécute schema.sql dans Neon':['ENOTFOUND','ECONNREFUSED','ETIMEDOUT','28P01','28000','3D000'].includes(e.code)?'Base de données injoignable : vérifie DATABASE_URL':'Erreur du serveur';
+ res.status(e.status||500).json({error:e.status?e.message:hint})});
 export default app;
